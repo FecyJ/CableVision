@@ -7,7 +7,7 @@ os.environ["WAYLAND_DISPLAY"] = ""
 os.environ["QT_QPA_PLATFORM"] = "xcb"
 
 class PoseEstimator:
-    def __init__(self, camera_params, algorithm_params, img_width=640, img_height=640):
+    def __init__(self, camera_params, algorithm_params, depth_params):
         # 保存参数，不再需要构建 o3d.camera.PinholeCameraIntrinsic 对象
         # 因为我们会用更快的 NumPy 手动投影
         self.fx = camera_params['fx']
@@ -15,8 +15,8 @@ class PoseEstimator:
         self.cx = camera_params['cx']
         self.cy = camera_params['cy']
         
-        self.depth_scale = camera_params.get('depth_scale', 1.0)
-        channel = camera_params.get('depth_channel', 0)
+        self.depth_scale = depth_params.get('depth_scale', 1.0)
+        channel = depth_params.get('depth_channel', 0)
         self.channel_index = channel if channel == 4 else 2 - channel 
 
         # 算法参数

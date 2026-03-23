@@ -32,9 +32,5 @@ class Config:
         return self.config.get('algorithm', {})
     
     @property
-    def img_width(self):
-        return self.config.get('size', {}).get('input_width', 640)
-
-    @property
-    def img_height(self):
-        return self.config.get('size', {}).get('input_height', 640)
+    def depth_params(self):
+        return self.config.get('depth', {})

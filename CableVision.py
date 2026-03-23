@@ -4,7 +4,7 @@ from .detector import YOLODetector
 from .geometry import GeometryProcessor
 from .pose import PoseEstimator
 from .visualize import Visualizer
-from .utils import ScrewObject
+from .utils import ScrewObject, get_rotation
 import numpy as np
 
 class CableVision:
@@ -12,17 +12,19 @@ class CableVision:
         # 加载配置
         self.cfg = Config(config_path)
         # 加载相机内参
-        self.camera_params = camera_params
-        print(camera_params)
+        self.camera_params = camera_params if camera_params != None else self.cfg.camera_params
+        # 加载深度信息参数
+        self.depth_params = self.cfg.depth_params
         # 初始化YOLO检测器
         self.detector = YOLODetector(model_path=self.cfg.model_weight,
-                                     conf_threshold=self.cfg.algorithm_params.get('conf_threshold', 0.25))
+                                     conf_threshold=self.cfg.algorithm_params.get('conf_threshold', 0.25),
+                                     camera_params=self.camera_params,
+                                     depth_params=self.depth_params)
         # 初始化姿态估计器
         self.pose_estimator = PoseEstimator(
-            camera_params=self.camera_params if camera_params != None else self.cfg.camera_params,
+            camera_params=self.camera_params,
             algorithm_params=self.cfg.algorithm_params,
-            img_width=self.camera_params["width"] if camera_params != None else self.cfg.camera_params,
-            img_height=self.camera_params["height"] if camera_params != None else self.cfg.camera_params
+            depth_params=self.depth_params
         )
         # 初始化可视化器
         if self.visualize:
@@ -36,7 +38,7 @@ class CableVision:
         :return: 螺丝对象列表，包含检测结果和姿态信息
         """
         # 1. 检测螺丝
-        results = self.detector.predict(color_img)
+        results = self.detector.predict(color_img, depth_img)
 
         # 2. 计算中心点和姿态
         for obj in results:
@@ -49,6 +51,11 @@ class CableVision:
                 obj.tilt_angle = angle
                 obj.normal_vector = normal
                 obj.center_3d = center_3d
+                # 接近直视且距离较近时，计算旋转角
+                if angle is not None and angle <= 45 and obj.center_3d[2] <= 0.4:
+                    obj.rotation_angle, obj.rotated_rect = get_rotation(obj.contours)
+        # 将结果按照中心点位置从左到右排序
+        results.sort(key=lambda obj: obj.center_2d[0])
 
         return results
 
@@ -62,6 +69,7 @@ class CableVision:
         :return: 可视化后的图像 (numpy array)
         """
         canvas = image.copy()
+        self.visualizer.prepare_layout(canvas.shape, results)
         for obj in results:
             canvas = self.visualizer.draw_object(canvas, obj)
         
