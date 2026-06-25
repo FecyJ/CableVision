@@ -56,6 +56,20 @@ class PoseEstimator:
         z_vals = valid_depths[valid_mask]
         u_vals = x_indices[valid_mask]
         v_vals = y_indices[valid_mask]
+
+        # 高程截断
+        # 1. 找到深度的中位数 (它必然落在螺母的真实平坦表面上)
+        median_z = np.median(z_vals)
+        
+        # 2. 设定一个厚度阈值 (例如 3mm)。只保留中位数上下 3mm 范围内的点
+        # 这样凸起的螺栓头 (比中位数近) 和 凹陷的深孔 (比中位数远) 都会被干掉
+        thickness_tolerance = 0.003 
+        plateau_mask = np.abs(z_vals - median_z) < thickness_tolerance
+        
+        # 3. 应用过滤
+        z_vals = z_vals[plateau_mask]
+        u_vals = u_vals[plateau_mask]
+        v_vals = v_vals[plateau_mask]
         
         if len(z_vals) < 20:
             return 0.0, None, None
@@ -126,6 +140,6 @@ class PoseEstimator:
         else:
             center_3d = None
         
-        print(f"倾角: {angle_deg:.2f}°, 法向量: {normal_vector}, 3D中心点: {center_3d}")
+        # print(f"倾角: {angle_deg:.2f}°, 法向量: {normal_vector}, 3D中心点: {center_3d}")
 
         return angle_deg, normal_vector, center_3d

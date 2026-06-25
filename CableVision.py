@@ -52,7 +52,7 @@ class CableVision:
                 obj.normal_vector = normal
                 obj.center_3d = center_3d
                 # 接近直视且距离较近时，计算旋转角
-                if angle is not None and angle <= 45 and obj.center_3d[2] <= 0.4:
+                if angle is not None and angle <= 45 and obj.center_3d is not None and obj.center_3d[2] <= 0.4:
                     obj.rotation_angle, obj.rotated_rect = get_rotation(obj.contours)
         # 将结果按照中心点位置从左到右排序
         results.sort(key=lambda obj: obj.center_2d[0])
